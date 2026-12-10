@@ -7,7 +7,8 @@ This setup connects the public gallery to Supabase and gives the owner a private
 1. Open [Supabase](https://supabase.com/dashboard) and create a project for Lavéra.
 2. In the project dashboard, open **Connect** (or **Project Settings → API Keys**) and copy the **Project URL** and **Publishable key**. The publishable key begins with `sb_publishable_`. An existing project may also show the older `anon` key; that works too.
 3. In the project, open **SQL Editor → New query**. Open `supabase/setup.sql` from this code project, copy all of its contents into the SQL Editor, and press **Run**. This creates the product table, enquiry table, private owner allowlist, product image bucket, access rules, and four demo catalog entries.
-4. To add product-view analytics to an existing project, run `supabase/product_analytics.sql` in a new SQL Editor query after deploying the analytics code. It creates an aggregate counter and a restricted RPC; it does not store visitor identities or IP addresses.
+4. To add product-view analytics to an existing project, run `supabase/product_analytics.sql` in a new SQL Editor query. It creates an aggregate counter and a restricted RPC; it does not store visitor identities or IP addresses.
+5. To enable admin-managed homepage marquees on an existing project, run `supabase/announcements.sql` in a new SQL Editor query. New projects get this table and its policies from `setup.sql`.
 
 ## 2. Create and approve the owner login (no invitation required)
 

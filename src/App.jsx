@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowRight, Menu, Search, X, Sparkles } from 'lucide-react';
 import { products, categories } from './data/products.js';
 import ProductCard from './components/ProductCard.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
 import LaunchWelcome from './components/LaunchWelcome.jsx';
-import AdminPanel from './components/AdminPanel.jsx';
+import AnnouncementTicker from './components/AnnouncementTicker.jsx';
 import { supabase } from './lib/supabase.js';
 import { productFromDatabase } from './lib/catalog.js';
+
+const AdminPanel = lazy(() => import('./components/AdminPanel.jsx'));
 
 function isPasswordSetupLink() {
   const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -159,12 +161,12 @@ export default function App() {
     return inCategory && text.includes(query.toLowerCase());
   }), [catalogProducts, category, query]);
 
-  if (isAdminRoute) return <AdminPanel />;
+  if (isAdminRoute) return <Suspense fallback={<div className="admin-loading">Opening the owner studio…</div>}><AdminPanel /></Suspense>;
 
   return (
     <>
       {showLaunchWelcome && <LaunchWelcome onFinish={finishLaunch} />}
-      <div className="announcement"><span>JEWELLERY THAT FEELS LIKE YOU</span><span className="announcement__dot">✦</span><span>SHINE WITH ELEGANCE</span><span className="announcement__dot">✦</span><span>THOUGHTFULLY CHOSEN, BEAUTIFULLY WORN</span></div>
+      <AnnouncementTicker />
       <header className="site-header">
         <button className="icon-button menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
         <a className="wordmark" href="#home" aria-label="Lavéra home">Lavéra<span>✦</span></a>
