@@ -1,5 +1,9 @@
 # Lavéra owner dashboard setup
 
+## New enquiry, offers and workspace update
+
+For an existing Lavéra database, run `supabase/workspace_features.sql` once in **Supabase → SQL Editor → New query**, then deploy the updated website. This adds the offer settings and product-name field, and the announcement animation options. Existing enquiries and announcements are retained. In the admin panel, open **Offers**, **Announcements**, or **Owner workspace**. The daily quote is fetched from DummyJSON and cached for the local day; if the service is unavailable, the workspace displays a notice.
+
 This setup connects the public gallery to Supabase and gives the owner a private dashboard at `/admin`. The site uses a Supabase **publishable** key in the browser; never put a Supabase secret/service-role key in this React app.
 
 ## 1. Create the Supabase project

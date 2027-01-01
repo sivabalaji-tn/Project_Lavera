@@ -8,6 +8,8 @@ const newAnnouncement = (sortOrder = 10) => ({
   background_color: '#07392c',
   text_color: '#f5e8cf',
   text_effect: 'solid',
+  animation_style: 'scroll',
+  scroll_speed: 'normal',
   sort_order: sortOrder,
   is_active: true,
 });
@@ -87,6 +89,8 @@ export default function AnnouncementManager() {
         {item.text_effect === 'solid' && <label>Text color<span className="announcement-color"><input type="color" value={item.text_color} onChange={(event) => updateItem(item.id, 'text_color', event.target.value, isDraft)} /><code>{item.text_color.toUpperCase()}</code></span></label>}
         <label>Sequence number<input type="number" min="0" step="1" value={item.sort_order} onChange={(event) => updateItem(item.id, 'sort_order', Number(event.target.value), isDraft)} /></label>
       </div>
+      <fieldset className="announcement-styles"><legend>Animation style</legend><div className="announcement-style-grid">{[['static','Static','Centered message'],['scroll','Smooth Scroll','Continuous movement'],['shimmer','Gold Shimmer','Sweeping highlight'],['glow','Luxury Glow','Gentle pulse']].map(([id, label, note]) => <button type="button" key={id} aria-pressed={(item.animation_style || 'scroll') === id} onClick={() => updateItem(item.id, 'animation_style', id, isDraft)}><strong>{label}</strong><span>{note}</span></button>)}</div></fieldset>
+      <fieldset className="announcement-styles"><legend>Scroll speed</legend><div className="announcement-speed">{['slow','normal','fast'].map((speed) => <button type="button" key={speed} aria-pressed={(item.scroll_speed || 'normal') === speed} onClick={() => updateItem(item.id, 'scroll_speed', speed, isDraft)}>{speed}</button>)}</div></fieldset>
       <div className="announcement-editor__bottom"><label className="announcement-active"><input type="checkbox" checked={item.is_active} onChange={(event) => updateItem(item.id, 'is_active', event.target.checked, isDraft)} /> Show on website</label><button className="admin-primary" type="submit" disabled={savingId === item.id}>{savingId === item.id ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}{savingId === item.id ? 'Saving…' : 'Save announcement'}</button></div>
     </form>
   );

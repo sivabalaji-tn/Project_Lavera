@@ -5,6 +5,8 @@ import ProductCard from './components/ProductCard.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
 import LaunchWelcome from './components/LaunchWelcome.jsx';
 import AnnouncementTicker from './components/AnnouncementTicker.jsx';
+import EnquiryDialog from './components/EnquiryDialog.jsx';
+import OfferPopup from './components/OfferPopup.jsx';
 import { supabase } from './lib/supabase.js';
 import { productFromDatabase } from './lib/catalog.js';
 
@@ -23,8 +25,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showLaunchWelcome, setShowLaunchWelcome] = useState(true);
-  const [enquiryCategory, setEnquiryCategory] = useState('');
-  const [enquiryReference, setEnquiryReference] = useState('');
+  const [enquiryProduct, setEnquiryProduct] = useState(null);
   const [enquiryStatus, setEnquiryStatus] = useState('');
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
   const [catalogProducts, setCatalogProducts] = useState(products);
@@ -33,9 +34,12 @@ export default function App() {
 
   useEffect(() => {
     const syncRoute = () => setIsAdminRoute(window.location.hash === '#admin' || window.location.pathname === '/admin' || isPasswordSetupLink());
+    const selectCategory = (event) => setCategory(categories.includes(event.detail) ? event.detail : 'All pieces');
+    window.addEventListener('lavera-category', selectCategory);
     window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
     return () => {
+      window.removeEventListener('lavera-category', selectCategory);
       window.removeEventListener('hashchange', syncRoute);
       window.removeEventListener('popstate', syncRoute);
     };
@@ -70,11 +74,9 @@ export default function App() {
   }, []);
 
   const prepareProductEnquiry = useCallback((product) => {
-    setEnquiryCategory(product.category);
-    setEnquiryReference(product.id);
     setEnquiryStatus('');
     setSelectedProduct(null);
-    window.setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }), 80);
+    setEnquiryProduct(product);
   }, []);
 
   const openProductDetails = useCallback((product) => {
@@ -96,7 +98,7 @@ export default function App() {
     event.preventDefault();
     const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
     if (!accessKey && !supabase) {
-      setEnquiryStatus('Enquiries are not connected yet. Connect Supabase to save messages in the owner inbox. Web3Forms can be added later for email alerts.');
+      setEnquiryStatus('Enquiries are temporarily unavailable. Please try WhatsApp instead.');
       return;
     }
 
@@ -109,9 +111,10 @@ export default function App() {
       if (supabase) {
         const { error } = await supabase.from('enquiries').insert({
           name: values.name,
-          category: values.category,
-          product_reference: values['product-reference'],
-          email: values.email,
+          category: enquiryProduct.category,
+          product_reference: enquiryProduct.id,
+          product_name: enquiryProduct.name,
+          email: '',
           phone: values.phone,
           message: values.message || '',
         });
@@ -127,9 +130,9 @@ export default function App() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
-              ...values,
+              ...values, category: enquiryProduct.category, 'product-reference': enquiryProduct.id, product_name: enquiryProduct.name,
               access_key: accessKey,
-              subject: `Lavéra product enquiry — ${values['product-reference'] || 'product question'}`,
+              subject: `Lavéra product enquiry — ${enquiryProduct.id}`,
               from_name: 'Lavéra website',
             }),
           });
@@ -140,14 +143,9 @@ export default function App() {
           emailError = error.message;
         }
       }
+      if (!savedToInbox && !emailSent) throw new Error(emailError || 'Could not send your enquiry. Please try again.');
       form.reset();
-      setEnquiryCategory('');
-      setEnquiryReference('');
-      setEnquiryStatus(emailSent
-        ? 'Thank you. Your enquiry has been sent to Lavéra.'
-        : savedToInbox
-          ? `Your enquiry is safely in Lavéra’s message center.${emailError ? ` Email alert issue: ${emailError}` : ' Email notification is not configured yet.'}`
-          : 'Thank you. Your enquiry has been sent to Lavéra.');
+      setEnquiryStatus('sent');
     } catch (error) {
       setEnquiryStatus(error.message || 'We could not send that just now. Please try again in a moment.');
     } finally {
@@ -252,27 +250,7 @@ export default function App() {
           <div className="brand-note__ornament">✳</div><p>Adornment is the art of<br /><em>feeling like yourself.</em></p><span>LAVÉRA — SHINE WITH ELEGANCE</span>
         </section>
 
-        <section className="enquiry-section" id="contact">
-          <div className="enquiry-layout">
-            <div className="enquiry-intro"><p className="eyebrow">WE’RE HERE TO HELP</p><h2>A piece caught<br /><em>your eye?</em></h2><p>Tell us which piece you’re asking about and Lavéra can get back to you.</p><div className="enquiry-reference-tip"><Sparkles size={17} /><span>Open a product and choose <strong>Enquire about this piece</strong> to fill in its category and reference automatically.</span></div></div>
-            <form className="enquiry-form" name="product-enquiry" onSubmit={submitEnquiry}>
-              <input type="checkbox" name="botcheck" className="botcheck-field" tabIndex="-1" aria-hidden="true" />
-              <div className="form-row">
-                <label className="form-field"><span>Your name <b>*</b></span><input type="text" name="name" placeholder="Name" autoComplete="name" required /></label>
-                <label className="form-field"><span>Product category <b>*</b></span><select name="category" value={enquiryCategory} onChange={(event) => setEnquiryCategory(event.target.value)} required><option value="" disabled>Choose a category</option>{categories.filter((item) => item !== 'All pieces').map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-              </div>
-              <label className="form-field"><span>Product reference ID <b>*</b></span><input type="text" name="product-reference" value={enquiryReference} onChange={(event) => setEnquiryReference(event.target.value)} placeholder="For example, LV-NK-001" required /></label>
-              <div className="form-row">
-                <label className="form-field"><span>Email address <b>*</b></span><input type="email" name="email" placeholder="you@example.com" autoComplete="email" required /></label>
-                <label className="form-field"><span>Phone number <b>*</b></span><input type="tel" name="phone" placeholder="Your phone number" autoComplete="tel" required /></label>
-              </div>
-              <label className="form-field"><span>Your message <small>Optional</small></span><textarea name="message" rows="3" placeholder="What would you like to know about this piece?" /></label>
-              <p className="enquiry-privacy">Lavéra will use your details to respond to this product enquiry.</p>
-              <button className="enquiry-submit" type="submit" disabled={isSubmittingEnquiry}>{isSubmittingEnquiry ? 'Sending…' : 'Send product enquiry'} <ArrowRight size={16} /></button>
-              <p className="enquiry-status" role="status" aria-live="polite">{enquiryStatus}</p>
-            </form>
-          </div>
-        </section>
+        <section className="contact-note" id="contact"><p className="eyebrow">WE’RE HERE TO HELP</p><h2>Found a piece you love?</h2><p>Open any piece in the collection to send Lavéra an enquiry.</p><a className="button button--gold" href="#collection">Explore the collection <ArrowRight size={16} /></a></section>
       </main>
 
       <footer className="site-footer">
@@ -282,6 +260,8 @@ export default function App() {
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Lavéra. All rights reserved.</span><a href="#admin">Owner login</a><span>Made with a little sparkle <span className="gold-text">✦</span></span></div>
       </footer>
       <ProductDetails product={selectedProduct} onClose={() => setSelectedProduct(null)} onEnquire={prepareProductEnquiry} />
+      <EnquiryDialog key={enquiryProduct?.id} product={enquiryProduct} onClose={() => setEnquiryProduct(null)} onSubmit={submitEnquiry} sending={isSubmittingEnquiry} status={enquiryStatus} />
+      <OfferPopup />
     </>
   );
 }

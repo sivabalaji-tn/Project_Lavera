@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 
 export default function AnnouncementTicker() {
   const [announcements, setAnnouncements] = useState([]);
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -10,7 +11,7 @@ export default function AnnouncementTicker() {
     const refresh = async () => {
       const { data, error } = await supabase
         .from('announcements')
-        .select('id, message, background_color, text_color, text_effect, sort_order')
+        .select('*')
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true });
@@ -23,13 +24,21 @@ export default function AnnouncementTicker() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
+  const current = announcements[index % Math.max(announcements.length, 1)];
+  useEffect(() => {
+    if (announcements.length < 2) return undefined;
+    const seconds = { slow: 14, normal: 10, fast: 7 }[current?.scroll_speed] || 10;
+    const timer = window.setTimeout(() => setIndex((value) => (value + 1) % announcements.length), seconds * 1000);
+    return () => window.clearTimeout(timer);
+  }, [announcements.length, current?.id, current?.scroll_speed]);
+
   if (!announcements.length) return null;
-  const characterCount = announcements.reduce((total, item) => total + item.message.length, 0);
-  const duration = `${Math.max(20, characterCount * 0.16 + announcements.length * 2)}s`;
-  const renderItems = (duplicate = false) => announcements.map((item) => (
+  const duration = `${Math.max(12, current.message.length * 0.24)}s`;
+  const renderItems = (duplicate = false) => Array.from({ length: current.animation_style === 'static' ? 1 : 8 }, (_, repeat) => ({ ...current, repeat })).map((item) => (
     <span
-      className={`announcement-item ${item.text_effect === 'rainbow' ? 'announcement-item--rainbow' : ''}`}
-      key={`${duplicate ? 'copy-' : ''}${item.id}`}
+      className={`announcement-item announcement-item--${item.animation_style || 'scroll'} ${item.text_effect === 'rainbow' ? 'announcement-item--rainbow' : ''}`}
+      key={`${duplicate ? 'copy-' : ''}${item.id}-${item.repeat}`}
+      aria-hidden={duplicate || item.repeat > 0 ? true : undefined}
       style={{ '--announcement-background': item.background_color, '--announcement-text-color': item.text_color }}
     >
       <span className="announcement-item__message">{item.message}</span>
@@ -38,8 +47,8 @@ export default function AnnouncementTicker() {
   ));
 
   return (
-    <div className="announcement" role="region" aria-label="Lavéra announcements">
-      <div className="announcement-track" style={{ '--announcement-duration': duration }}>
+    <div className={`announcement ${current.animation_style === 'static' ? 'announcement--static' : ''}`} role="region" aria-label="Lavéra announcements">
+      <div className="announcement-track" style={{ '--announcement-duration': `calc(${duration} * ${{ slow: 1.5, normal: 1, fast: 0.65 }[current.scroll_speed] || 1})` }}>
         {renderItems()}
         <div className="announcement-track__duplicate" aria-hidden="true">{renderItems(true)}</div>
       </div>
