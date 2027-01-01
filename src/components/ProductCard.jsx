@@ -15,11 +15,15 @@ export default function ProductCard({ product, onOpen }) {
         {product.badge && <span className="product-badge">{product.badge}</span>}
         <span className="product-card__open"><ArrowUpRight size={18} /></span>
       </div>
-      <div className="product-card__meta">
-        <div><span className="product-card__category">{product.category}</span><h3>{product.name}</h3><span className="product-card__reference">REF. {product.id}</span></div>
-        <div className="product-price"><span>₹{Number(product.price).toLocaleString('en-IN')}</span>{product.oldPrice && <del>₹{Number(product.oldPrice).toLocaleString('en-IN')}</del>}</div>
+      <div className="product-card__body">
+        <div className="product-card__meta">
+          <span className="product-card__category">{product.category}</span>
+          <div className="product-price"><span>₹{Number(product.price).toLocaleString('en-IN')}</span>{product.oldPrice && <del>₹{Number(product.oldPrice).toLocaleString('en-IN')}</del>}</div>
+        </div>
+        <h3>{product.name}</h3>
+        <span className="product-card__reference">REF. {product.id}</span>
+        <p className="product-card__description">{product.shortDescription}</p>
       </div>
-      <p className="product-card__description">{product.shortDescription}</p>
     </button>
   );
 }

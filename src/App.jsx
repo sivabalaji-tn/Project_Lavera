@@ -1,11 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, Menu, Search, X, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, Menu, Search, X, Sparkles, MessageCircle, Phone, UserRound } from 'lucide-react';
 import { products, categories } from './data/products.js';
 import ProductCard from './components/ProductCard.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
 import LaunchWelcome from './components/LaunchWelcome.jsx';
 import AnnouncementTicker from './components/AnnouncementTicker.jsx';
 import EnquiryDialog from './components/EnquiryDialog.jsx';
+import ContactDialog from './components/ContactDialog.jsx';
 import OfferPopup from './components/OfferPopup.jsx';
 import { supabase } from './lib/supabase.js';
 import { productFromDatabase } from './lib/catalog.js';
@@ -26,6 +27,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showLaunchWelcome, setShowLaunchWelcome] = useState(true);
   const [enquiryProduct, setEnquiryProduct] = useState(null);
+  const [contactOpen, setContactOpen] = useState(false);
   const [enquiryStatus, setEnquiryStatus] = useState('');
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
   const [catalogProducts, setCatalogProducts] = useState(products);
@@ -78,6 +80,7 @@ export default function App() {
     setEnquiryProduct(product);
   }, []);
   const closeEnquiry = useCallback(() => setEnquiryProduct(null), []);
+  const openContact = () => { setMenuOpen(false); setEnquiryStatus(''); setContactOpen(true); };
   const closeProduct = useCallback(() => setSelectedProduct(null), []);
 
   const openProductDetails = useCallback((product) => {
@@ -112,12 +115,13 @@ export default function App() {
       if (supabase) {
         const { error } = await supabase.from('enquiries').insert({
           name: values.name,
-          category: enquiryProduct.category,
-          product_reference: enquiryProduct.id,
-          product_name: enquiryProduct.name,
+          category: contactOpen ? values.category : enquiryProduct.category,
+          product_reference: contactOpen ? 'GENERAL' : enquiryProduct.id,
+          product_name: contactOpen ? '' : enquiryProduct.name,
           email: '',
           phone: values.phone,
           message: values.message || '',
+          ...(contactOpen ? { priority: values.priority } : {}),
         });
         if (error) throw new Error(`Could not save enquiry: ${error.message}`);
         savedToInbox = true;
@@ -131,9 +135,9 @@ export default function App() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
-              ...values, category: enquiryProduct.category, 'product-reference': enquiryProduct.id, product_name: enquiryProduct.name,
+              ...values, category: contactOpen ? values.category : enquiryProduct.category, 'product-reference': contactOpen ? 'GENERAL' : enquiryProduct.id, product_name: contactOpen ? '' : enquiryProduct.name,
               access_key: accessKey,
-              subject: `Lavéra product enquiry — ${enquiryProduct.id}`,
+              subject: contactOpen ? 'Lavéra contact request' : `Lavéra product enquiry — ${enquiryProduct.id}`,
               from_name: 'Lavéra website',
             }),
           });
@@ -174,10 +178,11 @@ export default function App() {
           <a href="#story" onClick={() => setMenuOpen(false)}>Our story</a>
           <a href="#care" onClick={() => setMenuOpen(false)}>Care guide</a>
           <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+          <button className="mobile-contact-action" type="button" onClick={openContact}>Get in touch</button>
         </nav>
         <div className="header-actions">
           <button className="icon-button search-toggle" aria-label="Search pieces" onClick={() => setSearchOpen(!searchOpen)}>{searchOpen ? <X /> : <Search />}</button>
-          <a className="header-contact" href="#contact">Get in touch <ArrowRight size={15} /></a>
+          <button className="header-contact" type="button" onClick={openContact}>Get in touch <ArrowRight size={15} /></button>
         </div>
       </header>
       {searchOpen && <div className="search-panel"><Search size={17} /><input autoFocus placeholder="Search the collection…" value={query} onChange={(e) => setQuery(e.target.value)} /><button className="text-button" onClick={() => { setQuery(''); setSearchOpen(false); }}>Close</button></div>}
@@ -251,7 +256,17 @@ export default function App() {
           <div className="brand-note__ornament">✳</div><p>Adornment is the art of<br /><em>feeling like yourself.</em></p><span>LAVÉRA — SHINE WITH ELEGANCE</span>
         </section>
 
-        <section className="contact-note" id="contact"><p className="eyebrow">WE’RE HERE TO HELP</p><h2>Found a piece you love?</h2><p>Open any piece in the collection to send Lavéra an enquiry.</p><a className="button button--gold" href="#collection">Explore the collection <ArrowRight size={16} /></a></section>
+        <section className="contact-note" id="contact">
+          <div className="contact-note__inner">
+            <div className="contact-note__intro"><p className="eyebrow">LAVÉRA · CUSTOMER CARE</p><h2>Let’s get in <em>touch.</em></h2><p>Questions about a piece or looking for a little guidance? Send us a note and we’ll be happy to help.</p><button className="button button--gold" type="button" onClick={openContact}>Send a message <ArrowRight size={16} /></button></div>
+            <div className="contact-note__details">
+              <div><UserRound size={19} /><span><small>BUSINESS OWNER</small><strong>Lavanya Priya M</strong></span></div>
+              <a href="tel:+917867058517"><Phone size={19} /><span><small>PHONE</small><strong>+91 78670 58517</strong></span></a>
+              <a href="https://wa.me/917867058517" target="_blank" rel="noreferrer"><MessageCircle size={19} /><span><small>WHATSAPP</small><strong>Message Lavéra</strong></span></a>
+              <a href="https://www.instagram.com/lavera_25/" target="_blank" rel="noreferrer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg><span><small>INSTAGRAM</small><strong>@lavera_25</strong></span></a>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer">
@@ -262,6 +277,7 @@ export default function App() {
       </footer>
       <ProductDetails product={selectedProduct} onClose={closeProduct} onEnquire={prepareProductEnquiry} />
       <EnquiryDialog key={enquiryProduct?.id} product={enquiryProduct} onClose={closeEnquiry} onSubmit={submitEnquiry} sending={isSubmittingEnquiry} status={enquiryStatus} />
+      {contactOpen && <ContactDialog categories={categories.filter((item) => item !== 'All pieces')} onClose={() => setContactOpen(false)} onSubmit={submitEnquiry} sending={isSubmittingEnquiry} status={enquiryStatus} />}
       <OfferPopup />
     </>
   );
