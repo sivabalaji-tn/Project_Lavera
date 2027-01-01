@@ -10,7 +10,9 @@ export default function ProductDetails({ product, onClose, onEnquire }) {
 
   useEffect(() => {
     if (!product) return;
-    const onKey = (event) => event.key === 'Escape' && onClose();
+    const onKey = (event) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) onClose();
+    };
     window.addEventListener('keydown', onKey);
     document.body.classList.add('modal-open');
     return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('modal-open'); };

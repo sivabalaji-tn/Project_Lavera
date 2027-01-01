@@ -75,9 +75,10 @@ export default function App() {
 
   const prepareProductEnquiry = useCallback((product) => {
     setEnquiryStatus('');
-    setSelectedProduct(null);
     setEnquiryProduct(product);
   }, []);
+  const closeEnquiry = useCallback(() => setEnquiryProduct(null), []);
+  const closeProduct = useCallback(() => setSelectedProduct(null), []);
 
   const openProductDetails = useCallback((product) => {
     setSelectedProduct(product);
@@ -259,8 +260,8 @@ export default function App() {
         <a className="social-link" href="#contact" aria-label="Contact Lavéra"><Sparkles size={19} /></a>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Lavéra. All rights reserved.</span><a href="#admin">Owner login</a><span>Made with a little sparkle <span className="gold-text">✦</span></span></div>
       </footer>
-      <ProductDetails product={selectedProduct} onClose={() => setSelectedProduct(null)} onEnquire={prepareProductEnquiry} />
-      <EnquiryDialog key={enquiryProduct?.id} product={enquiryProduct} onClose={() => setEnquiryProduct(null)} onSubmit={submitEnquiry} sending={isSubmittingEnquiry} status={enquiryStatus} />
+      <ProductDetails product={selectedProduct} onClose={closeProduct} onEnquire={prepareProductEnquiry} />
+      <EnquiryDialog key={enquiryProduct?.id} product={enquiryProduct} onClose={closeEnquiry} onSubmit={submitEnquiry} sending={isSubmittingEnquiry} status={enquiryStatus} />
       <OfferPopup />
     </>
   );
