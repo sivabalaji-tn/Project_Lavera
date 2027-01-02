@@ -101,16 +101,23 @@ export default function App() {
   const submitEnquiry = async (event) => {
     event.preventDefault();
     const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
-    if (!accessKey && !supabase) {
-      setEnquiryStatus('Enquiries are temporarily unavailable. Please try WhatsApp instead.');
-      return;
-    }
-
     setIsSubmittingEnquiry(true);
     setEnquiryStatus('');
     const form = event.currentTarget;
     try {
       const values = Object.fromEntries(new FormData(form).entries());
+      const enquiry = {
+        name: values.name,
+        category: contactOpen ? values.category : enquiryProduct.category,
+        reference: contactOpen ? 'GENERAL' : enquiryProduct.id,
+        productName: contactOpen ? '' : enquiryProduct.name,
+        price: contactOpen ? '' : String(enquiryProduct.price ?? ''),
+        material: contactOpen ? '' : enquiryProduct.material || '',
+        finish: contactOpen ? '' : enquiryProduct.finish || '',
+        phone: values.phone,
+        message: values.message || '',
+        priority: contactOpen ? values.priority : 'normal',
+      };
       let savedToInbox = false;
       if (supabase) {
         const { error } = await supabase.from('enquiries').insert({
@@ -129,7 +136,19 @@ export default function App() {
 
       let emailSent = false;
       let emailError = '';
-      if (accessKey) {
+      try {
+        const response = await fetch('/.netlify/functions/send-enquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(enquiry),
+        });
+        const result = await response.json().catch(() => null);
+        emailSent = response.ok && result?.sent === true;
+        if (!emailSent) emailError = 'Email delivery is temporarily unavailable.';
+      } catch {
+        emailError = 'Email delivery is temporarily unavailable.';
+      }
+      if (!emailSent && accessKey && accessKey !== 'replace_with_your_web3forms_access_key') {
         try {
           const response = await fetch('https://api.web3forms.com/submit', {
             method: 'POST',
@@ -264,6 +283,7 @@ export default function App() {
               <a href="tel:+917867058517"><Phone size={19} /><span><small>PHONE</small><strong>+91 78670 58517</strong></span></a>
               <a href="https://wa.me/917867058517" target="_blank" rel="noreferrer"><MessageCircle size={19} /><span><small>WHATSAPP</small><strong>Message Lavéra</strong></span></a>
               <a href="https://www.instagram.com/lavera_25/" target="_blank" rel="noreferrer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg><span><small>INSTAGRAM</small><strong>@lavera_25</strong></span></a>
+              <a href="mailto:lavanyamahesh2525@gmail.com"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3" /><path d="m3 6 9 7 9-7" /></svg><span><small>EMAIL</small><strong>lavanyamahesh2525@gmail.com</strong></span></a>
             </div>
           </div>
         </section>
